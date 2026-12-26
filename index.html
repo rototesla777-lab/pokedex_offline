@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pokédex Nacional de Platino</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="claude:search" content="Rastreador de la Pokédex Nacional de Pokémon Platino (493): marca qué Pokémon tienes, mira en qué juegos se consigue cada uno y filtra por los que te faltan. El progreso se guarda.">
+<style>
+:root{color-scheme:light;--bg:#e8eef6;--card:#fff;--ink:#17233b;--mut:#5b6880;--dex:#b3203a;--on:#d7f0dc;--onb:#2c8a4b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#111a2c;--card:#1b2740;--ink:#eef2fa;--mut:#a3aec4;--dex:#e2546b;--on:#1d4430;--onb:#5fcd85}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111a2c;--card:#1b2740;--ink:#eef2fa;--mut:#a3aec4;--dex:#e2546b;--on:#1d4430;--onb:#5fcd85}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:16px}
+h1{color:var(--dex);margin:0 0 4px;font-size:1.7rem}
+progress{width:100%;height:14px;accent-color:var(--dex)}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+button,input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mut);border-radius:8px;padding:8px 10px}
+input,textarea{width:100%}
+.row button[aria-pressed="true"]{background:var(--dex);border-color:var(--dex);color:#fff}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#grid button{text-align:left;border:2px solid transparent;min-height:62px;overflow-wrap:anywhere}
+#grid button[aria-pressed="true"]{background:var(--on);border-color:var(--onb)}
+small{display:block;color:var(--mut)}
+details{margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Pokédex Nacional de Platino</h1>
+<p id="status" role="status"></p>
+
+<div id="count" aria-live="polite"></div>
+<progress id="bar" value="0" max="493"></progress>
+<div style="position:relative"><input id="q" type="text" enterkeyhint="search" placeholder="Busca por nombre o número" aria-label="Buscar" style="padding-right:48px"><button type="button" id="clear" aria-label="Borrar búsqueda" hidden style="position:absolute;right:2px;top:50%;transform:translateY(-50%);border:0;background:none;width:44px;height:40px;font-size:1.4rem">×</button></div>
+<div class="row" id="sort" role="group" aria-label="Orden"><button data-v="nat">Orden Nacional</button><button data-v="sin">Sinnoh primero</button></div>
+<div class="row"><select id="game" aria-label="Disponibilidad por juego" style="font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--mut);border-radius:8px;padding:8px 10px;width:100%"><option value="">Todos los juegos</option><option value="0">Diamante</option><option value="1">Perla</option><option value="2">Platino</option><option value="3">Oro HeartGold</option><option value="4">Plata SoulSilver</option><option value="5">Rubí</option><option value="6">Zafiro</option><option value="7">Esmeralda</option><option value="8">Rojo Fuego</option><option value="9">Verde Hoja</option><option value="event">Solo evento o transferencia especial</option></select><label><input type="checkbox" id="direct" style="width:auto"> Solo captura directa (sin evolución ni cría)</label></div>
+<div class="row" id="filter"><button data-v="all">Todos</button><button data-v="have">Tengo</button><button data-v="miss">Me faltan</button></div>
+<div id="grid"></div>
+<p id="empty" hidden>No hay Pokémon con este filtro.</p>
+<details><summary>Copia de seguridad</summary>
+<p>Si quieres una copia aparte de tu progreso, genera este texto y guárdalo.</p>
+<textarea id="io" rows="4" aria-label="Copia de seguridad"></textarea>
+<div class="row"><button id="exp">Generar copia</button><button id="imp">Restaurar copia</button></div>
+<div id="msg" role="status"></div>
+</details>
+</main>
+<script>
+const nat=["Bulbasaur","Ivysaur","Venusaur","Charmander","Charmeleon","Charizard","Squirtle","Wartortle","Blastoise","Caterpie","Metapod","Butterfree","Weedle","Kakuna","Beedrill","Pidgey","Pidgeotto","Pidgeot","Rattata","Raticate","Spearow","Fearow","Ekans","Arbok","Pikachu","Raichu","Sandshrew","Sandslash","Nidoran♀","Nidorina","Nidoqueen","Nidoran♂","Nidorino","Nidoking","Clefairy","Clefable","Vulpix","Ninetales","Jigglypuff","Wigglytuff","Zubat","Golbat","Oddish","Gloom","Vileplume","Paras","Parasect","Venonat","Venomoth","Diglett","Dugtrio","Meowth","Persian","Psyduck","Golduck","Mankey","Primeape","Growlithe","Arcanine","Poliwag","Poliwhirl","Poliwrath","Abra","Kadabra","Alakazam","Machop","Machoke","Machamp","Bellsprout","Weepinbell","Victreebel","Tentacool","Tentacruel","Geodude","Graveler","Golem","Ponyta","Rapidash","Slowpoke","Slowbro","Magnemite","Magneton","Farfetch'd","Doduo","Dodrio","Seel","Dewgong","Grimer","Muk","Shellder","Cloyster","Gastly","Haunter","Gengar","Onix","Drowzee","Hypno","Krabby","Kingler","Voltorb","Electrode","Exeggcute","Exeggutor","Cubone","Marowak","Hitmonlee","Hitmonchan","Lickitung","Koffing","Weezing","Rhyhorn","Rhydon","Chansey","Tangela","Kangaskhan","Horsea","Seadra","Goldeen","Seaking","Staryu","Starmie","Mr. Mime","Scyther","Jynx","Electabuzz","Magmar","Pinsir","Tauros","Magikarp","Gyarados","Lapras","Ditto","Eevee","Vaporeon","Jolteon","Flareon","Porygon","Omanyte","Omastar","Kabuto","Kabutops","Aerodactyl","Snorlax","Articuno","Zapdos","Moltres","Dratini","Dragonair","Dragonite","Mewtwo","Mew","Chikorita","Bayleef","Meganium","Cyndaquil","Quilava","Typhlosion","Totodile","Croconaw","Feraligatr","Sentret","Furret","Hoothoot","Noctowl","Ledyba","Ledian","Spinarak","Ariados","Crobat","Chinchou","Lanturn","Pichu","Cleffa","Igglybuff","Togepi","Togetic","Natu","Xatu","Mareep","Flaaffy","Ampharos","Bellossom","Marill","Azumarill","Sudowoodo","Politoed","Hoppip","Skiploom","Jumpluff","Aipom","Sunkern","Sunflora","Yanma","Wooper","Quagsire","Espeon","Umbreon","Murkrow","Slowking","Misdreavus","Unown","Wobbuffet","Girafarig","Pineco","Forretress","Dunsparce","Gligar","Steelix","Snubbull","Granbull","Qwilfish","Scizor","Shuckle","Heracross","Sneasel","Teddiursa","Ursaring","Slugma","Magcargo","Swinub","Piloswine","Corsola","Remoraid","Octillery","Delibird","Mantine","Skarmory","Houndour","Houndoom","Kingdra","Phanpy","Donphan","Porygon2","Stantler","Smeargle","Tyrogue","Hitmontop","Smoochum","Elekid","Magby","Miltank","Blissey","Raikou","Entei","Suicune","Larvitar","Pupitar","Tyranitar","Lugia","Ho-Oh","Celebi","Treecko","Grovyle","Sceptile","Torchic","Combusken","Blaziken","Mudkip","Marshtomp","Swampert","Poochyena","Mightyena","Zigzagoon","Linoone","Wurmple","Silcoon","Beautifly","Cascoon","Dustox","Lotad","Lombre","Ludicolo","Seedot","Nuzleaf","Shiftry","Taillow","Swellow","Wingull","Pelipper","Ralts","Kirlia","Gardevoir","Surskit","Masquerain","Shroomish","Breloom","Slakoth","Vigoroth","Slaking","Nincada","Ninjask","Shedinja","Whismur","Loudred","Exploud","Makuhita","Hariyama","Azurill","Nosepass","Skitty","Delcatty","Sableye","Mawile","Aron","Lairon","Aggron","Meditite","Medicham","Electrike","Manectric","Plusle","Minun","Volbeat","Illumise","Roselia","Gulpin","Swalot","Carvanha","Sharpedo","Wailmer","Wailord","Numel","Camerupt","Torkoal","Spoink","Grumpig","Spinda","Trapinch","Vibrava","Flygon","Cacnea","Cacturne","Swablu","Altaria","Zangoose","Seviper","Lunatone","Solrock","Barboach","Whiscash","Corphish","Crawdaunt","Baltoy","Claydol","Lileep","Cradily","Anorith","Armaldo","Feebas","Milotic","Castform","Kecleon","Shuppet","Banette","Duskull","Dusclops","Tropius","Chimecho","Absol","Wynaut","Snorunt","Glalie","Spheal","Sealeo","Walrein","Clamperl","Huntail","Gorebyss","Relicanth","Luvdisc","Bagon","Shelgon","Salamence","Beldum","Metang","Metagross","Regirock","Regice","Registeel","Latias","Latios","Kyogre","Groudon","Rayquaza","Jirachi","Deoxys","Turtwig","Grotle","Torterra","Chimchar","Monferno","Infernape","Piplup","Prinplup","Empoleon","Starly","Staravia","Staraptor","Bidoof","Bibarel","Kricketot","Kricketune","Shinx","Luxio","Luxray","Budew","Roserade","Cranidos","Rampardos","Shieldon","Bastiodon","Burmy","Wormadam","Mothim","Combee","Vespiquen","Pachirisu","Buizel","Floatzel","Cherubi","Cherrim","Shellos","Gastrodon","Ambipom","Drifloon","Drifblim","Buneary","Lopunny","Mismagius","Honchkrow","Glameow","Purugly","Chingling","Stunky","Skuntank","Bronzor","Bronzong","Bonsly","Mime Jr.","Happiny","Chatot","Spiritomb","Gible","Gabite","Garchomp","Munchlax","Riolu","Lucario","Hippopotas","Hippowdon","Skorupi","Drapion","Croagunk","Toxicroak","Carnivine","Finneon","Lumineon","Mantyke","Snover","Abomasnow","Weavile","Magnezone","Lickilicky","Rhyperior","Tangrowth","Electivire","Magmortar","Togekiss","Yanmega","Leafeon","Glaceon","Gliscor","Mamoswine","Porygon-Z","Gallade","Probopass","Dusknoir","Froslass","Rotom","Uxie","Mesprit","Azelf","Dialga","Palkia","Heatran","Regigigas","Giratina","Cresselia","Phione","Manaphy","Darkrai","Shaymin","Arceus"];
+const data=[[792,0],[0,792],[0,792],[792,0],[0,792],[0,792],[792,0],[0,792],[0,792],[799,0],[799,0],[24,775],[799,0],[799,0],[24,775],[799,0],[792,7],[0,799],[799,0],[799,0],[799,0],[799,0],[287,0],[287,0],[1023,0],[0,1023],[767,0],[543,224],[799,0],[799,0],[0,799],[799,0],[799,0],[0,799],[799,0],[0,799],[759,0],[0,759],[1023,0],[0,1023],[1023,0],[1023,0],[511,0],[511,0],[0,511],[799,0],[792,7],[799,0],[799,0],[799,0],[799,0],[919,0],[784,135],[511,0],[511,0],[783,0],[783,0],[271,0],[0,271],[799,0],[799,0],[0,799],[1023,0],[799,224],[0,1023],[1023,0],[799,224],[0,1023],[543,0],[543,0],[0,543],[1023,0],[1023,0],[1023,0],[1023,0],[24,999],[799,0],[792,7],[542,0],[536,6],[1023,0],[1020,3],[799,0],[1023,0],[248,775],[793,4],[797,0],[1023,0],[536,487],[287,0],[0,287],[799,0],[799,0],[7,792],[799,0],[799,0],[792,7],[799,0],[536,263],[1023,0],[1016,7],[799,0],[0,799],[799,0],[792,7],[768,31],[768,31],[799,0],[1020,3],[287,736],[1023,0],[31,992],[799,0],[796,0],[799,0],[1023,0],[287,736],[1023,0],[1023,0],[767,0],[0,767],[797,2],[285,0],[796,3],[284,3],[540,3],[766,0],[799,0],[1023,0],[1023,0],[799,0],[927,0],[799,0],[0,799],[0,799],[0,799],[799,0],[799,0],[0,799],[799,0],[0,799],[799,0],[792,7],[796,0],[796,0],[796,0],[799,0],[799,0],[0,799],[792,0],[0,0],[152,0],[0,152],[0,152],[152,0],[0,152],[0,152],[152,0],[0,152],[0,152],[799,0],[24,775],[159,0],[31,128],[912,7],[23,896],[904,7],[15,896],[0,1023],[255,0],[27,228],[7,1016],[7,792],[7,1016],[799,0],[0,799],[1023,0],[248,775],[927,0],[31,896],[0,927],[0,511],[767,0],[4,763],[158,1],[0,799],[799,0],[27,772],[24,775],[927,0],[159,0],[0,159],[799,0],[415,0],[159,256],[0,799],[0,799],[281,0],[0,542],[538,0],[799,0],[1023,0],[255,0],[927,0],[0,927],[799,0],[143,0],[31,768],[159,0],[0,159],[287,0],[0,285],[927,0],[1023,0],[543,0],[919,0],[23,896],[1023,0],[775,248],[799,0],[4,795],[255,0],[671,0],[135,536],[279,0],[520,7],[503,0],[924,2],[26,900],[0,1023],[1007,0],[8,999],[0,799],[926,0],[927,0],[31,768],[0,799],[7,792],[3,284],[3,540],[159,0],[0,799],[792,0],[792,0],[792,0],[797,0],[24,773],[0,797],[920,0],[920,0],[0,0],[248,0],[0,248],[0,248],[248,0],[0,248],[0,248],[248,0],[0,248],[0,248],[252,1],[129,124],[255,0],[248,7],[255,0],[253,2],[31,224],[254,1],[30,225],[223,0],[223,0],[0,223],[191,0],[191,0],[0,191],[248,7],[231,24],[255,0],[231,24],[255,0],[7,248],[0,255],[127,0],[28,99],[255,0],[24,231],[255,0],[24,231],[0,255],[255,0],[0,255],[0,255],[248,7],[231,24],[0,255],[255,0],[224,31],[31,736],[255,0],[231,0],[0,231],[207,0],[183,0],[253,0],[248,5],[0,253],[127,0],[127,0],[255,0],[248,7],[255,0],[255,0],[255,0],[255,0],[127,0],[247,0],[0,247],[231,0],[227,4],[231,0],[231,0],[255,0],[7,248],[255,0],[255,0],[0,255],[255,0],[251,0],[27,224],[0,251],[255,0],[31,224],[255,0],[224,31],[63,0],[223,0],[95,0],[191,0],[255,0],[255,0],[255,0],[7,248],[239,0],[224,15],[255,0],[0,255],[255,0],[0,255],[231,0],[0,231],[231,0],[229,0],[248,7],[223,32],[255,0],[63,192],[228,0],[255,0],[255,0],[224,799],[231,0],[0,231],[250,4],[30,224],[0,254],[251,0],[0,251],[0,251],[255,0],[255,0],[254,0],[24,230],[0,254],[255,0],[24,231],[0,255],[224,0],[224,0],[224,0],[232,0],[240,0],[200,0],[176,0],[248,0],[0,0],[0,0],[7,0],[0,7],[0,7],[7,0],[0,7],[0,7],[7,0],[0,7],[0,7],[31,0],[7,24],[0,31],[31,0],[7,24],[31,0],[31,0],[31,0],[31,0],[0,31],[31,96],[0,127],[31,0],[0,31],[31,0],[0,31],[31,0],[0,31],[0,31],[31,0],[0,31],[31,0],[31,0],[31,0],[31,0],[0,31],[7,0],[7,0],[0,927],[7,0],[0,7],[31,0],[0,31],[0,538],[0,281],[2,0],[2,0],[31,224],[1,0],[1,0],[31,0],[31,0],[7,152],[7,792],[7,792],[31,0],[7,0],[31,0],[4,27],[0,31],[7,792],[31,0],[0,31],[31,0],[7,24],[31,0],[7,24],[31,0],[7,24],[31,0],[7,0],[7,0],[7,520],[7,0],[7,0],[0,543],[0,1023],[0,799],[0,1023],[0,796],[0,287],[0,543],[0,799],[0,799],[0,799],[0,799],[0,143],[0,799],[0,799],[0,255],[0,255],[0,255],[0,231],[7,0],[7,0],[7,0],[7,0],[29,0],[30,0],[7,0],[7,0],[28,0],[7,0],[0,0],[0,0],[0,0],[0,0],[0,0]];
+const G="D,P,Pt,HG,SS,R,Z,E,RF,VH".split(",");
+const names=m=>G.filter((g,i)=>m>>i&1).join(", ");
+const SIN=[387,388,389,390,391,392,393,394,395,396,397,398,399,400,401,402,403,404,405,63,64,65,129,130,406,315,407,41,42,169,74,75,76,95,208,408,409,410,411,66,67,68,54,55,412,413,414,265,266,267,268,269,415,416,417,418,419,420,421,422,423,214,190,424,425,426,427,428,92,93,94,200,429,198,430,431,432,118,119,339,340,433,358,434,435,307,308,436,437,77,78,438,185,439,122,440,113,242,173,35,36,441,172,25,26,163,164,442,443,444,445,446,143,201,447,448,194,195,278,279,203,449,450,298,183,184,451,452,453,454,455,223,224,456,457,72,73,349,350,458,226,459,460,215,461,480,481,482,483,484,490,479,207,472,299,476,280,281,282,475,108,463,133,134,135,136,196,197,470,471,333,334,175,176,468,228,229,81,82,462,114,465,193,469,357,111,112,464,355,356,477,137,233,474,123,212,239,125,466,240,126,467,220,221,473,361,362,478,359,487];
+const ORDER={nat:nat.map((n,i)=>i),sin:SIN.map(n=>n-1).concat(nat.map((n,i)=>i).filter(i=>!SIN.includes(i+1)))};
+let sort="nat";
+try{if(localStorage.getItem("sinnoh-sort")==="sin")sort="sin"}catch(e){}
+const KEY="sinnoh-have",$=id=>document.getElementById(id);
+let have=new Set(),filter="all",ref=null,pending=new Map(),busy=false,dirty=false;
+try{have=new Set(JSON.parse(localStorage.getItem(KEY))||[])}catch(e){}
+const local=()=>{try{localStorage.setItem(KEY,JSON.stringify([...have]))}catch(e){}};
+const status=t=>$("status").textContent=t;
+async function push(){
+  if(!ref){return}
+  dirty=true;if(busy)return;busy=true;
+  try{while(dirty){dirty=false;status("Guardando…");await ref.set({have:[...have]})}status("Progreso guardado en tu cuenta.")}
+  catch(e){status("No se pudo guardar en tu cuenta. Queda guardado en este navegador; vuelve a marcar para reintentar.")}
+  busy=false;
+}
+function save(n){pending.set(n,have.has(n));local();push()}
+async function connect(){
+  status("Cargando tu progreso…");
+  try{
+    const c=window.claude,db=c&&await c.use("db"),user=c&&await c.use("user");
+    if(!db||!user)throw 0;
+    const doc=db.doc("data/users/"+await user.id()+"/state");
+    const snap=await doc.get();
+    if(snap.exists){
+      have=new Set(snap.data().have);
+      for(const [n,v] of pending)v?have.add(n):have.delete(n);
+    }
+    ref=doc;local();render();
+    if(pending.size||(!snap.exists&&have.size))push();else status("Progreso guardado en tu cuenta.");
+  }catch(e){status("Tu progreso se guarda en este dispositivo.")}
+}
+function render(){
+  const q=$("q").value.trim().toLowerCase();
+  const got=nat.filter(n=>have.has(n)).length;
+  $("count").textContent=`Tienes ${got} de 493 (${(Math.floor(got*1000/493)/10).toLocaleString("es-ES")} %), te faltan ${493-got}`;
+  $("bar").value=got;
+  const items=[];
+  ORDER[sort].forEach(i=>{
+    const n=nat[i],s=SIN.indexOf(i+1),h=have.has(n);
+    const num="#"+String(i+1).padStart(3,"0")+(sort==="sin"?(s<0?", solo Nacional":", Sinnoh "+(s+1)):"");
+    if(!(filter==="all"||h===(filter==="have"))||!(n+" "+num).toLowerCase().includes(q))return;
+    const [d,v]=data[i],g=$("game").value;
+    if(g==="event"){if(d||v)return}else{const m=$("direct").checked?d:d|v;if(g!==""?!(m>>+g&1):$("direct").checked&&!d)return}
+    const b=document.createElement("button");
+    b.setAttribute("aria-pressed",h);
+    const add=(tag,t)=>{const x=document.createElement(tag);x.textContent=t;b.append(x)};
+    add("small",num+(h?" ✓":""));add("strong",n);
+    if(d)add("small","Captura: "+names(d));
+    if(v)add("small","Evolución o cría: "+names(v));
+    if(!d&&!v)add("small","Solo evento o transferencia especial");
+    b.onclick=()=>{have.has(n)?have.delete(n):have.add(n);save(n);render()};
+    items.push(b);
+  });
+  $("grid").replaceChildren(...items);
+  $("empty").hidden=items.length>0;
+  for(const b of $("sort").children)b.setAttribute("aria-pressed",b.dataset.v===sort);
+  for(const b of $("filter").children)b.setAttribute("aria-pressed",b.dataset.v===filter);
+}
+$("filter").onclick=e=>{if(e.target.dataset.v){filter=e.target.dataset.v;render()}};
+$("sort").onclick=e=>{if(e.target.dataset.v){sort=e.target.dataset.v;try{localStorage.setItem("sinnoh-sort",sort)}catch(x){}render()}};
+$("q").oninput=()=>{$("clear").hidden=!$("q").value;render()};
+$("clear").onclick=()=>{$("q").value="";$("clear").hidden=true;$("q").focus();render()};
+$("exp").onclick=()=>{$("io").value=JSON.stringify([...have]);$("io").select();$("msg").textContent="Copia generada."};
+$("imp").onclick=()=>{try{const a=JSON.parse($("io").value);if(!Array.isArray(a))throw 0;const all=new Set([...have,...a]);have=new Set(a);for(const n of all)pending.set(n,have.has(n));local();push();render();$("msg").textContent="Copia restaurada."}catch(e){$("msg").textContent="El texto no es válido. Pega la copia completa."}};
+$("game").onchange=$("direct").onchange=render;
+render();connect();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>document.getElementById("status").textContent="Lista para usar sin conexión. El progreso se guarda en este dispositivo.").catch(()=>{});</script>
+</body>
+</html>
